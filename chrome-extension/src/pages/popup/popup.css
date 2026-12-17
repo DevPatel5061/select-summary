@@ -6,7 +6,8 @@
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--wash);
+  overscroll-behavior-y: none;
   font-synthesis: none;
 }
 * {
@@ -142,7 +143,7 @@ main > section {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0px, 1fr));
-  margin: 0px 0px 16px;
+  gap: 12px;
 }
 .metric {
   background: var(--surface);
@@ -162,99 +163,8 @@ main > section {
 .metric-note {
   display: block;
 }
-.panel {
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  padding: 16px;
-}
-.section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.section-heading > .muted {
-  white-space: nowrap;
-}
 .muted {
   color: var(--muted);
-}
-
-/* Activity grid */
-.heatmap-layout {
-  display: flex;
-  gap: 8px;
-}
-.day-labels {
-  display: grid;
-  grid-template-rows: repeat(7, minmax(0, 1fr));
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-}
-.day-monday {
-  grid-row: 2;
-}
-.day-wednesday {
-  grid-row: 4;
-}
-.day-friday {
-  grid-row: 6;
-}
-.heatmap {
-  display: grid;
-  grid-template-rows: repeat(7, 1fr);
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0px, 1fr);
-  gap: 4px;
-  flex: 1 1 0%;
-  min-width: 0px;
-}
-.heatmap button {
-  aspect-ratio: 1 / 1;
-  min-height: 0px;
-  padding: 0px;
-  border-radius: 3px;
-  position: relative;
-  transition: transform 0.15s;
-}
-.heatmap button:hover {
-  z-index: 1;
-}
-[data-level='0'] {
-  background: var(--activity-empty);
-}
-[data-level='1'] {
-  background: var(--activity-low);
-}
-[data-level='2'] {
-  background: var(--activity-medium);
-}
-[data-level='3'] {
-  background: var(--activity-high);
-}
-[data-level='4'] {
-  background: var(--activity-peak);
-}
-.heatmap button[data-future] {
-  opacity: 0.3;
-}
-.activity-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.legend {
-  display: flex;
-  align-items: center;
-  color: var(--muted);
-}
-.legend i {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
 }
 
 /* Shared controls */
@@ -517,9 +427,6 @@ dialog p {
   h1 {
     font-size: 29px;
   }
-  .activity-footer {
-    flex-wrap: wrap;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -548,11 +455,6 @@ dialog p {
 .notice[data-level='error'] p,
 .notice[data-level='error'] strong {
   color: var(--error-ink);
-}
-body,
-body.window-mode,
-.app-shell {
-  background: var(--wash);
 }
 .app-header {
   padding: 22px 24px 18px;
@@ -608,10 +510,6 @@ main {
 .hero h1 {
   font-size: 31px;
   line-height: 1.15;
-}
-.stats-grid {
-  gap: 12px;
-  margin-bottom: 20px;
 }
 .metric {
   border-radius: 13px;
@@ -676,57 +574,6 @@ main {
 }
 .metric .metric-label {
   color: inherit;
-}
-.panel {
-  background: var(--surface);
-  border-color: var(--line);
-}
-.section-heading h2 {
-  font-size: 13px;
-  font-weight: 550;
-}
-.section-heading > .muted {
-  font-size: 11px;
-}
-.day-labels {
-  font-size: 10px;
-}
-.legend {
-  font-size: 10px;
-  gap: 4px;
-}
-.activity-footer {
-  justify-content: flex-end;
-  margin-top: 14px;
-}
-.heatmap button {
-  border: 0px;
-}
-
-/* Activity tooltip */
-.activity-tooltip {
-  position: fixed;
-  z-index: 50;
-  display: grid;
-  gap: 3px;
-  width: max-content;
-  max-width: calc(-16px + 100vw);
-  padding: 9px 12px;
-  border: 1px solid var(--tooltip-line);
-  border-radius: 7px;
-  background: var(--tooltip-surface);
-  color: var(--inverse-ink);
-  box-shadow: var(--shadow-green-1) 0px 4px 14px;
-  font-size: 11px;
-  line-height: 1.45;
-  pointer-events: none;
-}
-.activity-tooltip strong {
-  font-size: 12px;
-  font-weight: 550;
-}
-.activity-tooltip span {
-  color: var(--tooltip-muted);
 }
 .summary-card {
   background: var(--surface);
@@ -913,24 +760,6 @@ main {
   font-size: 13px;
   font-weight: 550;
   color: var(--accent);
-}
-.heatmap button:hover {
-  transform: translateY(-2px) scale(1.08);
-}
-.heatmap button[data-level='0']:hover {
-  background: var(--activity-empty);
-}
-.heatmap button[data-level='1']:hover {
-  background: var(--activity-low);
-}
-.heatmap button[data-level='2']:hover {
-  background: var(--activity-medium);
-}
-.heatmap button[data-level='3']:hover {
-  background: var(--activity-high);
-}
-.heatmap button[data-level='4']:hover {
-  background: var(--accent-fill);
 }
 #history .page-heading,
 #settings .page-heading {

@@ -36,9 +36,6 @@
   --button-line: light-dark(#d8ddd5, #3d4c43);
   --button-hover-line: light-dark(#b8d0c6, #4c7967);
   --toast-surface: light-dark(#252723, #26342d);
-  --tooltip-surface: light-dark(#15473e, #263b32);
-  --tooltip-line: light-dark(#0f352e, #486456);
-  --tooltip-muted: light-dark(#e6f0ee, #bed4c8);
   --backdrop: light-dark(rgba(37, 39, 35, 0.333), rgba(0, 0, 0, 0.65));
 
   --metric-green-line: light-dark(#d5e4de, #34574a);
@@ -51,11 +48,6 @@
   --metric-lilac: light-dark(#ede9f1, #2b2433);
   --metric-lilac-ink: light-dark(#60516f, #d4bfe6);
   --metric-lilac-line: light-dark(#dfd8e6, #483b55);
-  --activity-empty: light-dark(#ecece6, #27312c);
-  --activity-low: light-dark(#d8e8e3, #325745);
-  --activity-medium: light-dark(#a3c7bb, #46775f);
-  --activity-high: light-dark(#5b9683, #67a98a);
-  --activity-peak: light-dark(#15473e, #a0d9be);
 
   --article-green: light-dark(#2f694d, #9dd9bf);
   --illustration-line: light-dark(#c6ceda, #44534e);

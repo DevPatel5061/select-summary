@@ -1,7 +1,7 @@
 import { createClient } from '../../features/ai/client.js';
 import { createKeyField } from '../../shared/storage/key-field.js';
 import { createRefreshQueue } from '../../shared/ui/refresh.js';
-import { activityStats, dashboardHeadline, dayKey, shiftDay } from '../../content/core.js';
+import { activityStats, dashboardHeadline, dayKey } from '../../content/core.js';
 import { decorateButtons, icon } from '../../shared/ui/icons.js';
 import { bindThemeToggle } from '../../shared/theme/theme-page.js';
 
@@ -53,7 +53,6 @@ function on(selector, event, handler) {
 }
 
 function navigate(view, focus = true) {
-  hideActivityTooltip();
   currentView = ['home', 'history', 'settings'].includes(view) ? view : 'home';
   for (const id of ['home', 'history', 'settings'])
     $(`#${id}`).hidden = id !== currentView;
@@ -79,108 +78,6 @@ function timeLabel(seconds) {
   if (seconds < 60) return `${Math.floor(seconds)}s`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
   return `${(seconds / 3600).toFixed(1)}h`;
-}
-
-let tooltipCell;
-function hideActivityTooltip() {
-  $('#activity-tooltip').hidden = true;
-  tooltipCell?.removeAttribute('aria-describedby');
-  tooltipCell = undefined;
-}
-function showActivityTooltip(cell, date, count) {
-  hideActivityTooltip();
-  tooltipCell = cell;
-  const tooltip = $('#activity-tooltip');
-  $('#activity-tooltip-count').textContent =
-    `${count} ${count === 1 ? 'summary' : 'summaries'}`;
-  $('#activity-tooltip-date').textContent = date.toLocaleDateString(undefined, {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric'
-  });
-  cell.setAttribute('aria-describedby', 'activity-tooltip');
-  tooltip.hidden = false;
-  const cellBounds = cell.getBoundingClientRect();
-  const bounds = tooltip.getBoundingClientRect();
-  const viewportWidth = document.documentElement.clientWidth;
-  const viewportHeight = document.documentElement.clientHeight;
-  const left = Math.max(
-    8,
-    Math.min(
-      viewportWidth - bounds.width - 8,
-      cellBounds.left + (cellBounds.width - bounds.width) / 2
-    )
-  );
-  const above = cellBounds.top - bounds.height - 9;
-  const top =
-    above >= 8
-      ? above
-      : Math.min(viewportHeight - bounds.height - 8, cellBounds.bottom + 9);
-  tooltip.style.left = `${left}px`;
-  tooltip.style.top = `${Math.max(8, top)}px`;
-}
-window.addEventListener('scroll', hideActivityTooltip, true);
-window.addEventListener('resize', hideActivityTooltip);
-
-function renderHeatmap() {
-  if (!state) return;
-  hideActivityTooltip();
-  const weeks = 12;
-  $('#activity-range').textContent = `Last ${weeks} weeks`;
-  const now = new Date();
-  const today = dayKey(now);
-  const sunday = shiftDay(now, -now.getDay());
-  const start = shiftDay(sunday, -(weeks - 1) * 7);
-  const fragment = document.createDocumentFragment();
-  for (let index = 0; index < weeks * 7; index++) {
-    const date = shiftDay(start, index);
-    const day = dayKey(date);
-    const count = state.activity[day]?.count || 0;
-    const label = `${date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}: ${count} ${count === 1 ? 'summary' : 'summaries'}`;
-    const cell = element('button');
-    cell.dataset.level = String(Math.min(4, count));
-    cell.setAttribute('aria-label', label);
-    cell.tabIndex = day === today ? 0 : -1;
-
-    if (day > today) {
-      cell.dataset.future = '';
-      cell.disabled = true;
-    }
-    const showTooltip = () => {
-      if (!cell.disabled) showActivityTooltip(cell, date, count);
-    };
-    cell.addEventListener('pointerenter', showTooltip);
-    cell.addEventListener('pointerleave', () => {
-      if (document.activeElement !== cell) hideActivityTooltip();
-    });
-    cell.addEventListener('focus', showTooltip);
-    cell.addEventListener('blur', () => {
-      if (!cell.matches(':hover')) hideActivityTooltip();
-    });
-    cell.addEventListener('click', showTooltip);
-    cell.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        hideActivityTooltip();
-        return;
-      }
-      const offset = {
-        ArrowRight: 7,
-        ArrowLeft: -7,
-        ArrowDown: 1,
-        ArrowUp: -1
-      }[event.key];
-      if (!offset) return;
-      event.preventDefault();
-      const target = $('#heatmap').children[index + offset];
-      if (target && !target.disabled) {
-        cell.tabIndex = -1;
-        target.tabIndex = 0;
-        target.focus();
-      }
-    });
-    fragment.append(cell);
-  }
-  $('#heatmap').replaceChildren(fragment);
 }
 
 function renderSummary(item) {
@@ -233,7 +130,6 @@ function renderDashboard() {
       `Best: ${stats.bestStreak} ${stats.bestStreak === 1 ? 'day' : 'days'}`;
     $('#stat-best').textContent = String(stats.bestDay);
     $('#home-title').textContent = dashboardHeadline(stats);
-    renderHeatmap();
   }
   const nextHistory = JSON.stringify(state.history);
   if (historySignature !== nextHistory) {

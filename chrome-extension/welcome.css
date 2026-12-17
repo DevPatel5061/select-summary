@@ -91,10 +91,6 @@ h1:focus {
   font-weight: 400;
   margin-left: 3px;
 }
-.page-footer {
-  font-size: 12px;
-  color: var(--muted);
-}
 .progress-row {
   display: flex;
   align-items: center;
@@ -280,10 +276,6 @@ h1:focus {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-}
-.page-footer {
-  text-align: center;
-  line-height: 1.6;
 }
 .boot-message {
   padding: 40px 0px;
@@ -1191,12 +1183,6 @@ h1:focus {
     var(--accent-soft) 7px
   );
 }
-.practice-feedback {
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.65;
-}
 
 /* Pinning illustration */
 .pin-layout {
@@ -1221,15 +1207,6 @@ h1:focus {
   margin-top: 26px;
   padding-top: 22px;
   border-top: 1px solid var(--line);
-}
-.optional-label {
-  display: inline-block;
-  color: light-dark(#697c98, var(--illustration-muted));
-  text-transform: uppercase;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 1.2px;
-  margin-bottom: 8px;
 }
 .pin-instructions h2 {
   font-size: 18px;
@@ -1654,9 +1631,6 @@ h1:focus {
   .demo-viewport {
     height: 420px;
   }
-  .practice-feedback {
-    font-size: 11px;
-  }
   .pin-illustration {
     height: 310px;
   }
@@ -1678,9 +1652,6 @@ h1:focus {
   }
   .extension-row {
     gap: 8px;
-    font-size: 11px;
-  }
-  .page-footer {
     font-size: 11px;
   }
 }
@@ -1789,11 +1760,6 @@ body {
 }
 [data-demo-text] {
   white-space: pre-line;
-}
-.intro-footer {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
 }
 @media (pointer: coarse) {
   .button,
@@ -1949,8 +1915,7 @@ body {
 }
 .wizard-card,
 .progress-row,
-.error-message,
-.page-footer {
+.error-message {
   width: 100%;
   max-width: 1040px;
 }
@@ -1990,12 +1955,6 @@ body {
 .intro-demo-column .intro-browser {
   flex: 0 0 auto;
 }
-.intro-footer {
-  padding: 18px 56px;
-}
-.page-footer {
-  margin-top: 20px;
-}
 @media (max-width: 900px) {
   .intro-layout {
     grid-template-columns: minmax(0px, 1fr);
@@ -2004,9 +1963,6 @@ body {
   }
   .intro-demo-column {
     max-width: none;
-  }
-  .intro-footer {
-    padding-inline: 40px;
   }
 }
 @media (max-width: 540px) {
@@ -2019,9 +1975,6 @@ body {
   .intro-layout {
     padding: 28px 20px;
     gap: 28px;
-  }
-  .intro-footer {
-    padding: 18px 20px;
   }
 }
 .site-header {

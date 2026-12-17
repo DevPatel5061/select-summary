@@ -5,6 +5,11 @@
   }
 
   const svgNamespace = 'http://www.w3.org/2000/svg';
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const enterDuration = 420;
+  const exitDuration = 260;
+  const visibleTransform = 'translate3d(0, 0, 0) scale(1)';
+  const hiddenTransform = 'translate3d(18px, 0, 0) scale(0.97)';
 
   /** @param {string} tagName @param {Object} attributes @returns {SVGElement} */
   function svgElement(tagName, attributes) {
@@ -15,18 +20,6 @@
     }
 
     return element;
-  }
-
-  function appendTimerCircles(svg) {
-    for (const className of ['timer-track', 'timer-progress']) {
-      svg.append(svgElement('circle', {
-        cx: '16',
-        cy: '16',
-        r: '13',
-        pathLength: '100',
-        class: className
-      }));
-    }
   }
 
   // Original button artwork is dedicated under CC0 1.0.
@@ -42,10 +35,6 @@
       'aria-hidden': 'true',
       focusable: 'false'
     });
-
-    if (kind === 'close') {
-      appendTimerCircles(svg);
-    }
 
     const path = svgElement('path', {
       d: kind === 'close' ? 'M12 12l8 8m0-8-8 8' : 'M12 12h14v14H12zM6 20V6h14'
@@ -65,7 +54,13 @@
       bottom: '20px',
       right: '20px',
       width: 'min(350px, calc(100% - 40px))',
-      'z-index': placement === 'floating' ? '2147483647' : '4'
+      'z-index': placement === 'floating' ? '2147483647' : '4',
+      opacity: '0',
+      transform: hiddenTransform,
+      'transform-origin': 'right center',
+      'transition-property': 'transform, opacity',
+      'transition-duration': `${enterDuration}ms`,
+      'transition-timing-function': 'cubic-bezier(0.16, 1, 0.3, 1)'
     };
 
     // Host-page CSS must not override the card's placement or inherited font.
@@ -82,9 +77,13 @@
 
     stylesheet.rel = 'stylesheet';
     stylesheet.href = chrome.runtime.getURL('summary.css');
+    const stylesReady = new Promise((resolve) => {
+      stylesheet.addEventListener('load', resolve, { once: true });
+      stylesheet.addEventListener('error', resolve, { once: true });
+    });
     shadow.append(stylesheet);
 
-    return shadow;
+    return { shadow, stylesReady };
   }
 
   /** @param {Object} [options] @returns {{host: HTMLElement, update: Function, close: Function, destroy: Function}} */
@@ -99,9 +98,10 @@
     styleHost(host, placement);
 
     const state = {
-      host, shadow: createShadow(host), container, autoDismiss, onClose,
-      timer: undefined, frame: undefined, kind: 'summary',
-      destroyed: false, closing: false, exitAnimation: undefined, card: null
+      host, ...createShadow(host), container, autoDismiss, onClose,
+      clockAnimations: [], kind: 'summary', card: null,
+      destroyed: false, closing: false, revealed: false,
+      enterFrame: undefined, finishExit: undefined
     };
 
     return {
@@ -114,59 +114,122 @@
 
   /** @param {Object} state @returns {void} */
   function clearClock(state) {
-    clearTimeout(state.timer);
-    cancelAnimationFrame(state.frame);
+    const [clock] = state.clockAnimations;
+    if (!clock) return;
+
+    clock.onfinish = null;
+    for (const animation of state.clockAnimations) animation.cancel();
+    state.clockAnimations = [];
+  }
+
+  function pauseClock(state) {
+    const [clock] = state.clockAnimations;
+    if (!clock) return;
+
+    const elapsed = clock.currentTime ?? 0;
+    for (const animation of state.clockAnimations) {
+      animation.pause();
+      // Hold both halves at the event's time while the browser processes the pause.
+      animation.currentTime = elapsed;
+    }
   }
 
   /** @param {Object} state @returns {void} */
   function destroy(state) {
     clearClock(state);
     state.destroyed = true;
-    state.exitAnimation?.cancel();
+    cancelAnimationFrame(state.enterFrame);
+    state.finishExit?.();
     state.host.remove();
   }
 
-  function beginClose(state, reason) {
-    state.closing = true;
-    clearClock(state);
+  async function open(state) {
+    await state.stylesReady;
+    const { host } = state;
+    if (state.destroyed || state.closing || !host.isConnected) return;
 
-    const closedKind = state.kind;
-    const { onClose } = state;
+    const enableHover = () => { host.dataset.entered = ''; };
+    const reveal = () => {
+      state.enterFrame = undefined;
+      state.revealed = true;
+      host.style.setProperty('transform', visibleTransform, 'important');
+      host.style.setProperty('opacity', '1', 'important');
 
-    state.host.dataset.closing = 'true';
-    onClose({ kind: closedKind, reason });
+      const slide = host.getAnimations().find(
+        (animation) => animation.transitionProperty === 'transform'
+      );
+      if (slide) {
+        void slide.finished.then(enableHover, () => {});
+      } else {
+        enableHover();
+      }
+    };
+
+    if (reducedMotion.matches) {
+      host.style.setProperty('transition-duration', '0ms', 'important');
+      reveal();
+      return;
+    }
+
+    state.enterFrame = requestAnimationFrame(() => {
+      state.enterFrame = requestAnimationFrame(reveal);
+    });
   }
 
   function animateClose(state) {
-    state.exitAnimation = state.host.animate(
-      [
-        { opacity: 1, transform: 'translateY(0)' },
-        { opacity: 0, transform: 'translateY(6px)' }
-      ],
-      { duration: 160, easing: 'ease-in', fill: 'forwards' }
-    );
+    const { host } = state;
+    const currentStyle = getComputedStyle(host);
+    const { transform, opacity } = currentStyle;
+
+    // Commit the current pose so an interrupted entrance gets the full exit timing.
+    host.style.setProperty('transition-duration', '0ms', 'important');
+    host.style.setProperty('transform', transform, 'important');
+    host.style.setProperty('opacity', opacity, 'important');
+    // Reading the pose flushes the transition reset before applying the exit.
+    getComputedStyle(host).getPropertyValue('transform');
+
+    return new Promise((resolve) => {
+      function finish() {
+        clearTimeout(fallback);
+        host.removeEventListener('transitionend', onTransitionEnd);
+        state.finishExit = undefined;
+        resolve();
+      }
+
+      function onTransitionEnd(event) {
+        if (event.target === host && event.propertyName === 'transform' &&
+            event.elapsedTime === exitDuration / 1000) {
+          finish();
+        }
+      }
+
+      const fallback = setTimeout(finish, exitDuration + 50);
+      state.finishExit = finish;
+      host.addEventListener('transitionend', onTransitionEnd);
+      host.style.setProperty('transition-duration', `${exitDuration}ms`, 'important');
+      host.style.setProperty('transition-timing-function', 'cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+      host.style.setProperty('transform', hiddenTransform, 'important');
+      host.style.setProperty('opacity', '0', 'important');
+    });
   }
 
   /** @param {Object} state @param {string} [reason] @returns {Promise<void>} */
   async function close(state, reason = 'manual') {
     if (state.destroyed || state.closing) return;
 
-    beginClose(state, reason);
-
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      animateClose(state);
-
-      try {
-        await state.exitAnimation.finished;
-      } catch {
-        // Destruction owns removal when it cancels the pending animation.
-        return;
-      }
-    }
-
+    const { host, onClose } = state;
+    state.closing = true;
+    host.dataset.closing = 'true';
+    host.inert = true;
+    pauseClock(state);
+    onClose({ kind: state.kind, reason });
     if (state.destroyed) return;
 
-    destroy(state);
+    if (host.isConnected && state.revealed && !reducedMotion.matches) {
+      await animateClose(state);
+    }
+
+    if (!state.destroyed) destroy(state);
   }
 
   function createBrand() {
@@ -192,13 +255,32 @@
     return 0;
   }
 
+  function createTimerRing() {
+    const ring = document.createElement('span');
+    ring.className = 'timer-ring';
+    ring.setAttribute('aria-hidden', 'true');
+
+    for (const side of ['right', 'left']) {
+      const half = document.createElement('span');
+      const sweep = document.createElement('span');
+
+      half.className = `timer-half timer-half-${side}`;
+      sweep.className = 'timer-sweep';
+      half.append(sweep);
+      ring.append(half);
+    }
+
+    return ring;
+  }
+
   function createDismissButton(state) {
     const dismiss = document.createElement('button');
 
     dismiss.type = 'button';
     dismiss.className = 'close';
+    dismiss.style.backgroundColor = 'var(--close-background, transparent)';
     dismiss.setAttribute('aria-label', 'Close summary card');
-    dismiss.append(buttonIcon('close'));
+    dismiss.append(createTimerRing(), buttonIcon('close'));
     dismiss.addEventListener('click', () => close(state));
 
     return dismiss;
@@ -263,67 +345,74 @@
 
   function createCard(state) {
     const card = document.createElement('section');
-    const { kind, host } = state;
 
-    card.className = `card ${kind}${host.isConnected ? '' : ' is-entering'}`;
+    card.addEventListener('mouseenter', () => {
+      if (!state.closing) pauseClock(state);
+    });
+    card.addEventListener('mouseleave', () => {
+      if (state.closing) return;
+
+      for (const animation of state.clockAnimations) animation.play();
+    });
+    state.shadow.append(card);
+
+    return card;
+  }
+
+  function startClock(state, dismiss, duration) {
+    if (!duration) return;
+
+    const [right, left] = dismiss.querySelectorAll('.timer-sweep');
+    const timing = { duration, easing: 'linear', fill: 'both' };
+    // Rotate behind fixed clips so the ring edge stays sharp throughout the sweep.
+    const clock = right.animate([
+      { transform: 'rotate(0turn)' },
+      { transform: 'rotate(0.5turn)', offset: 0.5 },
+      { transform: 'rotate(0.5turn)' }
+    ], timing);
+    const secondHalf = left.animate([
+      { transform: 'rotate(0.5turn)' },
+      { transform: 'rotate(0.5turn)', offset: 0.5 },
+      { transform: 'rotate(1turn)' }
+    ], timing);
+
+    state.clockAnimations = [clock, secondHalf];
+    clock.onfinish = () => close(state, 'timeout');
+    if (state.card.matches(':hover')) pauseClock(state);
+  }
+
+  function renderCard(state, text) {
+    const card = state.card ??= createCard(state);
+    const { kind } = state;
+    const brand = createBrand();
+    const duration = dismissDuration(state);
+    const dismiss = createDismissButton(state);
+
+    card.className = `card ${kind}`;
     card.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     card.setAttribute(
       'aria-label',
       kind === 'loading' ? 'Generating summary' : 'Select Summary'
     );
     card.setAttribute('aria-busy', String(kind === 'loading'));
+    card.replaceChildren(createHeader(brand, dismiss), createContent(kind, text));
 
-    return card;
-  }
-
-  function drawClock(state, dismiss, duration) {
-    const ring = dismiss.querySelector('.timer-progress');
-    const start = performance.now();
-
-    const draw = (now) => {
-      const progress = Math.min(1, (now - start) / duration);
-
-      ring.style.strokeDashoffset = String(100 * (1 - progress));
-
-      if (progress < 1) {
-        state.frame = requestAnimationFrame(draw);
-      }
-    };
-
-    state.frame = requestAnimationFrame(draw);
-  }
-
-  function startClock(state, dismiss, duration) {
-    if (!duration) return;
-
-    state.timer = setTimeout(() => close(state, 'timeout'), duration);
-
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      drawClock(state, dismiss, duration);
-    }
-  }
-
-  function renderCard(state, text) {
-    const card = createCard(state);
-    const brand = createBrand();
-    const duration = dismissDuration(state);
-    const dismiss = createDismissButton(state);
-
-    card.append(createHeader(brand, dismiss));
-    card.append(createContent(state.kind, text));
-
-    if (state.kind === 'summary') {
+    if (kind === 'summary') {
       card.append(createActions(text));
     }
 
-    state.shadow.append(card);
-    state.card = card;
-
     if (!state.host.isConnected) {
       state.container.append(state.host);
+      void open(state);
     }
 
-    startClock(state, dismiss, duration);
+    if (duration) {
+      void state.stylesReady.then(() => {
+        if (!state.destroyed && !state.closing && card.contains(dismiss)) {
+          startClock(state, dismiss, duration);
+        }
+      });
+    }
   }
 
   /** @param {Object} state @param {Object} options @returns {void} */
@@ -334,7 +423,6 @@
 
     clearClock(state);
     state.kind = nextKind;
-    state.card?.remove();
     renderCard(state, text);
   }
 

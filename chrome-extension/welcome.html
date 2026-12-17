@@ -155,10 +155,6 @@
               </div>
             </div>
           </div>
-          <footer class="wizard-footer intro-footer">
-            <span>Select text, right-click, and summarize.</span
-            ><span>No extension account. No extension tracking.</span>
-          </footer>
         </section>
         <section
           class="wizard-card connect-step"
@@ -634,14 +630,6 @@
                 </div>
               </div>
             </div>
-
-            <div class="practice-feedback">
-              <p id="practice-instruction">
-                Select paragraph text inside the browser. Keyboard users: focus
-                the paragraph, then press ⌘/Ctrl+A. Create a summary to unlock
-                Continue.
-              </p>
-            </div>
           </div>
           <footer class="wizard-footer">
             <button class="button secondary" id="back-connect" data-icon="back">
@@ -669,11 +657,18 @@
                 selection.
               </p>
               <div class="ready-shortcut">
-                <span>Or press</span
-                ><span id="ready-shortcut-keys" class="shortcut-keys"></span>
+                <span id="ready-shortcut-label">Or press</span>
+                <span id="ready-shortcut-keys" class="shortcut-keys"></span>
+                <button
+                  id="setup-shortcut"
+                  class="text-button"
+                  type="button"
+                  hidden
+                >
+                  Set up in Chrome
+                </button>
               </div>
               <div class="pin-instructions">
-                <span class="optional-label">Optional</span>
                 <h2>Keep it within reach.</h2>
                 <ol>
                   <li>
@@ -756,12 +751,6 @@
                   hidden
                 ></div>
               </div>
-
-              <div class="walkthrough-caption">
-                <p class="visual-caption" id="pin-caption">
-                  Open Extensions in your browser toolbar.
-                </p>
-              </div>
             </div>
           </div>
           <footer class="wizard-footer">
@@ -776,7 +765,6 @@
             </button>
           </footer>
         </section>
-        <p class="page-footer">Your API key and history stay on device.</p>
       </main>
     </div>
   </body>

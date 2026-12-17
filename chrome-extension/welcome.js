@@ -87,7 +87,6 @@ function updatePractice() {
     (node) => node.nodeType === Node.TEXT_NODE
   );
   if (label) label.textContent = 'Continue';
-  $('#practice-instruction').hidden = false;
 }
 
 function clearKeys() {
@@ -102,7 +101,12 @@ function renderKeys(shortcut, platform) {
   if (signature === shortcutSignature) return;
   clearKeys();
   shortcutSignature = signature;
-  keys = shortcutKeys(shortcut, platform);
+  const { suggested_key: suggested } =
+    chrome.runtime.getManifest().commands['summarize-selection'];
+  keys = shortcutKeys(
+    shortcut || suggested[platform] || suggested.default,
+    platform
+  );
   const root = $('#shortcut-keys');
   root.replaceChildren();
   const symbols = { Option: '⌥', Shift: '⇧', Ctrl: '⌃', Command: '⌘' };
@@ -113,11 +117,13 @@ function renderKeys(shortcut, platform) {
       platform === 'mac' && symbols[key] ? `${symbols[key]} ${key}` : key;
     root.append(cap);
   }
-  if (!keys.length)
-    root.textContent = 'Set a shortcut at chrome://extensions/shortcuts';
   $('#ready-shortcut-keys').replaceChildren(
     ...[...root.childNodes].map((node) => node.cloneNode(true))
   );
+  $('#ready-shortcut-label').textContent = shortcut
+    ? 'Or press'
+    : 'Suggested shortcut';
+  $('#setup-shortcut').hidden = Boolean(shortcut);
 }
 async function loadSnapshot() {
   const result = await request('GET_STATE');
@@ -207,6 +213,9 @@ $('#cancel-key').addEventListener('click', () => {
 $('#open-studio').addEventListener('click', () =>
   chrome.tabs.create({ url: 'https://aistudio.google.com/apikey' })
 );
+$('#setup-shortcut').addEventListener('click', () => {
+  chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }).catch(pageError);
+});
 $('#key-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   if ($('#verify-key').disabled || verifying) return;

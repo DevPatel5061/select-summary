@@ -163,7 +163,6 @@ const STUDIO = {
 const PIN = {
   root: '#pin-illustration',
   cursor: '#pin-cursor',
-  caption: '#pin-caption',
   paint(context, index) {
     context.queryElement('#pin-menu').hidden = index === 0;
     context.queryElement('#pinned-example').hidden = index < 2;
@@ -173,7 +172,6 @@ const PIN = {
   },
   scenes: [
     {
-      caption: 'Open Extensions in your browser toolbar.',
       async run(api, context) {
         await api.wait(1000);
         await api.move('#pin-extensions', 700);
@@ -184,7 +182,6 @@ const PIN = {
       },
     },
     {
-      caption: 'Find Select Summary and click the pin beside its name.',
       async run(api, context) {
         await api.wait(800);
         await api.move('#pin-example', 600);
@@ -196,14 +193,11 @@ const PIN = {
       },
     },
     {
-      caption: 'The icon stays in your toolbar, ready when you need it.',
       async run(api) {
         await api.wait(1300);
       },
     },
   ],
-  finished:
-    'Use your browser toolbar to pin it. You can also finish without pinning.',
 };
 
 /** @returns {(selector: string) => Element | null} */
@@ -286,7 +280,7 @@ function createTrackState(context, name, definition) {
     name,
     surface: context.queryElement(definition.root),
     pointer: context.queryElement(definition.cursor),
-    label: context.queryElement(definition.caption),
+    label: definition.caption ? context.queryElement(definition.caption) : null,
     scenes: definition.scenes.map((scene) => bindScene(context, scene)),
     paint: (index) => definition.paint(context, index),
     finished: definition.finished,
@@ -541,10 +535,14 @@ function sceneApi(state, signal) {
   };
 }
 
+function setCaption(state, text) {
+  if (state.label) state.label.textContent = text;
+}
+
 /** @param {Object} state @returns {void} */
 function paintFinished(state) {
   state.paint(state.index);
-  state.label.textContent = state.finished;
+  setCaption(state, state.finished);
   state.ended = true;
   update(state);
 }
@@ -583,7 +581,7 @@ function start(state, from = 0) {
 function runScene(state, scene, signal, api) {
   state.index = scene;
   state.paint(state.index);
-  state.label.textContent = state.scenes[scene].caption;
+  setCaption(state, state.scenes[scene].caption);
   update(state);
 
   const meter =
@@ -608,7 +606,7 @@ function runScene(state, scene, signal, api) {
 function finishCycle(state) {
   state.ended = true;
   state.pointer.hidden = true;
-  state.label.textContent = state.finished;
+  setCaption(state, state.finished);
   update(state);
 }
 
@@ -670,7 +668,7 @@ function staticScene(state, scene) {
   state.paused = true;
   state.automaticallyPaused = false;
   state.paint(state.index);
-  state.label.textContent = state.scenes[state.index].caption;
+  setCaption(state, state.scenes[state.index].caption);
   update(state);
 }
 

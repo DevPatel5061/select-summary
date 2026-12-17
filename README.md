@@ -102,3 +102,7 @@ flowchart LR
 The extension uses service worker to receives selection requests, checks the input and sends the selected text directly to Gemini through `gemini.js`. It saves successful results before passing them to the summary card. The popup reads saved history and activity through the worker. Protected browser pages can block selection access or summary cards. If a result is saved but cannot appear on the page, it remains available in History.
 
 Connecting a key sends one small validation request and the API key and history stay in local extension storage.
+
+## Changelog
+
+Current and upcoming changes in [CHANGELOG.md](./CHANGELOG.md).

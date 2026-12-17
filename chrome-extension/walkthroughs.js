@@ -1,4 +1,5 @@
 import { timeline, TIMING } from './shared/timeline.js';
+import { wordCount } from './core.js';
 
 // These bundled illustrations never operate real forms, accounts, or clipboard data.
 const EXAMPLE_SUMMARY =
@@ -15,7 +16,7 @@ const INTRO = {
       .classList.toggle('is-selected', index > 0);
     context.queryElement('#intro-menu').hidden = index !== 1;
     context.queryElement('#intro-result').hidden = index < 2;
-    context.introCard.update({ kind: 'summary', text: EXAMPLE_SUMMARY });
+    context.introCard.update(context.introSummary);
   },
   scenes: [
     {
@@ -63,7 +64,7 @@ const INTRO = {
         context.queryElement('#intro-menu').hidden = true;
         context.introCard.update({ kind: 'loading' });
         await api.wait(1000);
-        context.introCard.update({ kind: 'summary', text: EXAMPLE_SUMMARY });
+        context.introCard.update(context.introSummary);
         await api.wait(1400);
       },
     },
@@ -773,6 +774,12 @@ function createContext(onError) {
     reducedMotion,
     tracks,
     introCard,
+    introSummary: {
+      kind: 'summary',
+      text: EXAMPLE_SUMMARY,
+      sourceWords: wordCount(queryElement('#intro-selection').textContent),
+      summaryWords: wordCount(EXAMPLE_SUMMARY),
+    },
     onError,
     active: undefined,
     sceneControls: createSceneControls(),

@@ -1,5 +1,8 @@
 import { normalizeSelection } from './core.js';
 import { DEMO_ARTICLES } from './demo-articles.js';
+import './vendor/markdown-it.min.js';
+import './vendor/katex.min.js';
+import './summary-format.js';
 import './summary-card.js';
 
 // A local reading surface. Chrome owns the context menu: no contextmenu handler,
@@ -98,7 +101,7 @@ export function createArticleDemo(onSummarize) {
   });
   $('#restore-summary').addEventListener('click', () => {
     if (summaries.has(articleId))
-      showCard({ kind: 'summary', text: summaries.get(articleId) });
+      showCard(summaries.get(articleId));
   });
   document.querySelectorAll('[data-demo-text]').forEach((paragraph) => {
     paragraph.addEventListener('keydown', (event) => {
@@ -153,9 +156,15 @@ export function createArticleDemo(onSummarize) {
           selection: source,
           requestId: crypto.randomUUID()
         });
-        summaries.set(id, result.summary);
+        const payload = {
+          kind: 'summary',
+          text: result.summary,
+          sourceWords: result.sourceWords,
+          summaryWords: result.summaryWords
+        };
+        summaries.set(id, payload);
         if (enabled && articleId === id && revision === current)
-          showCard({ kind: 'summary', text: result.summary });
+          showCard(payload);
         else restoreButton();
       } catch (error) {
         if (enabled && articleId === id && revision === current)

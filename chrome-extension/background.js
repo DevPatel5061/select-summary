@@ -79,7 +79,10 @@ async function showCard(tabId, payload) {
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
-      files: ['summary-card.js', 'content.js'],
+      files: [
+        'vendor/markdown-it.min.js', 'vendor/katex.min.js', 'summary-format.js',
+        'summary-card.js', 'content.js',
+      ],
     });
     await chrome.tabs.sendMessage(tabId, message);
     return true;
@@ -121,7 +124,7 @@ async function handleSelection(selection, tab) {
     loadingCard = showCard(tab.id, { kind: 'loading' });
     const text = await summarize(source, state.key);
     await loadingCard;
-    await store.update((current) => {
+    const saved = await store.update((current) => {
       if (current.credentialRevision !== state.credentialRevision)
         throw new AppError('CANCELLED', 'Settings changed. Please try again.');
       return addSummary(
@@ -132,7 +135,8 @@ async function handleSelection(selection, tab) {
         crypto.randomUUID(),
       );
     });
-    const shown = await showCard(tab.id, { kind: 'summary', text });
+    const { sourceWords, summaryWords } = saved.history[0];
+    const shown = await showCard(tab.id, { kind: 'summary', text, sourceWords, summaryWords });
     await notice(
       shown ? 'success' : 'info',
       shown ? 'Summary ready' : 'Saved to history',
@@ -250,6 +254,9 @@ async function welcomeRun(message, sender, requireComplete = false) {
 chrome.tabs.onRemoved.addListener((tabId) => {
   chrome.storage.session.remove(`welcomeRun:${tabId}`).catch(() => {});
 });
+function demoResult({ text, sourceWords, summaryWords }) {
+  return { summary: text, sourceWords, summaryWords };
+}
 async function summarizeDemo(message, sender) {
   const session = await welcomeRun(message, sender);
   const article = Object.hasOwn(DEMO_ARTICLES, message.articleId)
@@ -270,13 +277,13 @@ async function summarizeDemo(message, sender) {
   if (!state.keyValidated || !state.key)
     throw new AppError('NO_KEY', 'Verify your Gemini key first.');
   const previous = state.history.find((item) => item.id === message.requestId);
-  if (previous) return { summary: previous.text };
+  if (previous) return demoResult(previous);
   if (activeDemos.has(state.credentialRevision))
     throw new AppError('BUSY', 'Your summary is already on its way.');
   activeDemos.add(state.credentialRevision);
   try {
     const summary = await summarize(source, state.key);
-    await store.update((current) => {
+    const saved = await store.update((current) => {
       if (current.credentialRevision !== state.credentialRevision)
         throw new AppError('CANCELLED', 'Your key changed. Please try again.');
       const next = addSummary(
@@ -294,7 +301,7 @@ async function summarizeDemo(message, sender) {
         ? { ...currentRun, complete: true }
         : null,
     );
-    return { summary };
+    return demoResult(saved.history.find((item) => item.id === message.requestId));
   } finally {
     activeDemos.delete(state.credentialRevision);
   }

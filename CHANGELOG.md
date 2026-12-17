@@ -1,14 +1,19 @@
 # Changelog
 
 # Unreleased
-## [v3.2.0] - 2026-12-20
+## [v3.2.0]
 ### Added
 - Summary card slide in and out
-- Summary card close timer is paused when users cursor is on the card
+- Close timer is paused when users cursor is on the card
+- Summary cards show the source and summary word counts and the percentage shorter.
+- Summary cards render Markdown and LaTeX.
 
 ### Changed
 - Summary card close timer is smoother
 - Close timer length is dependent on the summarization length
+
+### Fixed
+-  
 
 # Released
 ## [v3.1.0] - 2026-11-18

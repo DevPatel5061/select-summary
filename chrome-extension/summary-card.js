@@ -8,8 +8,15 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const enterDuration = 420;
   const exitDuration = 260;
+  const copyFeedbackDuration = 1800;
+  const contentFadeDuration = 200;
   const visibleTransform = 'translate3d(0, 0, 0) scale(1)';
   const hiddenTransform = 'translate3d(18px, 0, 0) scale(0.97)';
+  const buttonPaths = {
+    close: 'M12 12l8 8m0-8-8 8',
+    copy: 'M12 12h14v14H12zM6 20V6h14',
+    check: 'm7 16 6 6 12-12'
+  };
 
   /** @param {string} tagName @param {Object} attributes @returns {SVGElement} */
   function svgElement(tagName, attributes) {
@@ -27,20 +34,17 @@
   function buttonIcon(kind) {
     const svg = svgElement('svg', {
       viewBox: '0 0 32 32',
+      class: `${kind}-icon`,
       fill: 'none',
       stroke: 'currentColor',
-      'stroke-width': '1.7',
+      'stroke-width': kind === 'check' ? '2.8' : '1.9',
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
       'aria-hidden': 'true',
       focusable: 'false'
     });
 
-    const path = svgElement('path', {
-      d: kind === 'close' ? 'M12 12l8 8m0-8-8 8' : 'M12 12h14v14H12zM6 20V6h14'
-    });
-
-    svg.append(path);
+    svg.append(svgElement('path', { d: buttonPaths[kind] }));
 
     return svg;
   }
@@ -101,7 +105,7 @@
       host, ...createShadow(host), container, autoDismiss, onClose,
       clockAnimations: [], kind: 'summary', card: null,
       destroyed: false, closing: false, revealed: false,
-      enterFrame: undefined, finishExit: undefined
+      enterFrame: undefined, finishExit: undefined, copyFeedbackTimer: undefined
     };
 
     return {
@@ -120,6 +124,7 @@
     clock.onfinish = null;
     for (const animation of state.clockAnimations) animation.cancel();
     state.clockAnimations = [];
+    state.card.classList.remove('is-clock-paused');
   }
 
   function pauseClock(state) {
@@ -129,14 +134,26 @@
     const elapsed = clock.currentTime ?? 0;
     for (const animation of state.clockAnimations) {
       animation.pause();
-      // Hold both halves at the event's time while the browser processes the pause.
+      // Hold the whole ring at the event's time while the browser processes the pause.
       animation.currentTime = elapsed;
+    }
+  }
+
+  function setClockHover(state, hovered) {
+    if (state.closing || !state.clockAnimations.length) return;
+
+    state.card.classList.toggle('is-clock-paused', hovered);
+    if (hovered) {
+      pauseClock(state);
+    } else {
+      for (const animation of state.clockAnimations) animation.play();
     }
   }
 
   /** @param {Object} state @returns {void} */
   function destroy(state) {
     clearClock(state);
+    clearTimeout(state.copyFeedbackTimer);
     state.destroyed = true;
     cancelAnimationFrame(state.enterFrame);
     state.finishExit?.();
@@ -222,6 +239,7 @@
     host.dataset.closing = 'true';
     host.inert = true;
     pauseClock(state);
+    clearTimeout(state.copyFeedbackTimer);
     onClose({ kind: state.kind, reason });
     if (state.destroyed) return;
 
@@ -255,20 +273,32 @@
     return 0;
   }
 
+  function timerShape(className, tagName, attributes) {
+    const svg = svgElement('svg', { viewBox: '0 0 28 28', class: className });
+    svg.append(svgElement(tagName, attributes));
+    return svg;
+  }
+
   function createTimerRing() {
     const ring = document.createElement('span');
+    const progress = document.createElement('span');
+    const cap = { cx: '14', cy: '2' };
     ring.className = 'timer-ring';
     ring.setAttribute('aria-hidden', 'true');
+    progress.className = 'timer-progress';
 
     for (const side of ['right', 'left']) {
       const half = document.createElement('span');
-      const sweep = document.createElement('span');
-
       half.className = `timer-half timer-half-${side}`;
-      sweep.className = 'timer-sweep';
-      half.append(sweep);
-      ring.append(half);
+      half.append(timerShape('timer-sweep', 'path', { d: 'M14 2a12 12 0 0 0 0 24' }));
+      progress.append(half);
     }
+
+    progress.append(
+      timerShape('timer-cap', 'circle', cap),
+      timerShape('timer-cap timer-tip', 'circle', cap)
+    );
+    ring.append(timerShape('timer-track', 'circle', { cx: '14', cy: '14', r: '12' }), progress);
 
     return ring;
   }
@@ -296,11 +326,17 @@
   }
 
   function createContent(kind, text) {
+    if (kind === 'summary' && globalThis.SelectSummaryFormat) {
+      const summary = document.createElement('div');
+      summary.className = 'text formatted-summary';
+      globalThis.SelectSummaryFormat.render(summary, text);
+      return summary;
+    }
+
     if (kind !== 'loading') {
       const paragraph = document.createElement('p');
 
       paragraph.className = 'text';
-      // Provider output stays literal, including any HTML-like source text.
       paragraph.textContent = text;
 
       return paragraph;
@@ -311,34 +347,61 @@
     skeleton.className = 'skeleton';
     skeleton.setAttribute('aria-hidden', 'true');
 
-    for (let index = 0; index < 3; index++) {
+    for (let index = 0; index < 4; index++) {
       skeleton.append(document.createElement('span'));
     }
 
     return skeleton;
   }
 
-  async function copyText(text, label) {
+  async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
-      label.textContent = 'Copied';
+      return true;
     } catch {
-      label.textContent = 'Select text to copy';
+      return false;
     }
   }
 
-  function createActions(text) {
-    const actions = document.createElement('div');
+  function createActions(state, text, sourceWords, summaryWords) {
+    const actions = document.createElement('footer');
     const copy = document.createElement('button');
-    const label = document.createElement('span');
+    const status = document.createElement('span');
 
     actions.className = 'actions';
+    if (Number.isInteger(sourceWords) && sourceWords > 0 &&
+        Number.isInteger(summaryWords) && summaryWords >= 0 && summaryWords <= sourceWords) {
+      const stats = document.createElement('span');
+      const change = Math.round((sourceWords - summaryWords) * 100 / sourceWords);
+      stats.className = 'word-stats';
+      stats.textContent = `${sourceWords}w → ${summaryWords}w (${change}% shorter)`;
+      actions.append(stats);
+    }
+
+    status.className = 'copy-status';
+    status.setAttribute('role', 'status');
     copy.type = 'button';
     copy.className = 'copy';
-    label.textContent = 'Copy';
-    copy.append(buttonIcon('copy'), label);
-    copy.addEventListener('click', () => copyText(text, label));
-    actions.append(copy);
+    copy.title = 'Copy summary';
+    copy.setAttribute('aria-label', 'Copy summary');
+    copy.append(buttonIcon('copy'), buttonIcon('check'));
+    let copyRequest = 0;
+    copy.addEventListener('click', async () => {
+      const request = ++copyRequest;
+      const copied = await copyText(text);
+      if (request !== copyRequest || !copy.isConnected || state.closing) return;
+
+      clearTimeout(state.copyFeedbackTimer);
+      copy.classList.toggle('is-copied', copied);
+      status.classList.toggle('is-error', !copied);
+      status.textContent = copied ? 'Copied' : 'Select text to copy';
+      state.copyFeedbackTimer = setTimeout(() => {
+        copy.classList.remove('is-copied');
+        status.classList.remove('is-error');
+        status.textContent = '';
+      }, copyFeedbackDuration);
+    });
+    actions.append(status, copy);
 
     return actions;
   }
@@ -346,25 +409,19 @@
   function createCard(state) {
     const card = document.createElement('section');
 
-    card.addEventListener('mouseenter', () => {
-      if (!state.closing) pauseClock(state);
-    });
-    card.addEventListener('mouseleave', () => {
-      if (state.closing) return;
-
-      for (const animation of state.clockAnimations) animation.play();
-    });
+    card.addEventListener('mouseenter', () => setClockHover(state, true));
+    card.addEventListener('mouseleave', () => setClockHover(state, false));
     state.shadow.append(card);
 
     return card;
   }
 
   function startClock(state, dismiss, duration) {
-    if (!duration) return;
-
-    const [right, left] = dismiss.querySelectorAll('.timer-sweep');
+    const ring = dismiss.querySelector('.timer-ring');
+    const [right, left] = ring.querySelectorAll('.timer-sweep');
+    const tip = ring.querySelector('.timer-tip');
     const timing = { duration, easing: 'linear', fill: 'both' };
-    // Rotate behind fixed clips so the ring edge stays sharp throughout the sweep.
+    // Rotate the strokes behind fixed clips and carry the rounded tip separately.
     const clock = right.animate([
       { transform: 'rotate(0turn)' },
       { transform: 'rotate(0.5turn)', offset: 0.5 },
@@ -375,18 +432,48 @@
       { transform: 'rotate(0.5turn)', offset: 0.5 },
       { transform: 'rotate(1turn)' }
     ], timing);
+    const roundTip = tip.animate([
+      { transform: 'rotate(0turn)' },
+      { transform: 'rotate(1turn)' }
+    ], timing);
 
-    state.clockAnimations = [clock, secondHalf];
+    state.clockAnimations = [clock, secondHalf, roundTip];
     clock.onfinish = () => close(state, 'timeout');
-    if (state.card.matches(':hover')) pauseClock(state);
+    ring.classList.add('is-timed');
+    setClockHover(state, state.card.matches(':hover'));
   }
 
-  function renderCard(state, text) {
+  function crossFadeSummary(body, skeleton, skeletonHeight) {
+    const transition = document.createElement('div');
+    transition.className = 'content-transition';
+    skeleton.classList.add('skeleton-outgoing');
+    body.replaceWith(transition);
+    transition.append(skeleton, body);
+
+    const timing = { duration: contentFadeDuration, easing: 'ease-in-out' };
+    const height = transition.animate([
+      { height: `${skeletonHeight}px` },
+      { height: getComputedStyle(body).height }
+    ], timing);
+    skeleton.animate([{ opacity: 1 }, { opacity: 0 }], { ...timing, fill: 'forwards' });
+    body.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    void height.finished.then(() => {
+      skeleton.remove();
+      transition.classList.remove('content-transition');
+    }, () => {});
+  }
+
+  function renderCard(state, { text, sourceWords, summaryWords }) {
     const card = state.card ??= createCard(state);
     const { kind } = state;
     const brand = createBrand();
     const duration = dismissDuration(state);
     const dismiss = createDismissButton(state);
+    const skeleton = kind === 'summary' && state.revealed && !reducedMotion.matches
+      ? card.querySelector('.skeleton:not(.skeleton-outgoing)')
+      : null;
+    const skeletonHeight = skeleton?.offsetHeight;
+    const body = document.createElement('div');
 
     card.className = `card ${kind}`;
     card.setAttribute('role', kind === 'error' ? 'alert' : 'status');
@@ -395,11 +482,12 @@
       kind === 'loading' ? 'Generating summary' : 'Select Summary'
     );
     card.setAttribute('aria-busy', String(kind === 'loading'));
-    card.replaceChildren(createHeader(brand, dismiss), createContent(kind, text));
-
+    body.append(createContent(kind, text));
     if (kind === 'summary') {
-      card.append(createActions(text));
+      body.append(createActions(state, text, sourceWords, summaryWords));
     }
+    card.replaceChildren(createHeader(brand, dismiss), body);
+    if (skeletonHeight) crossFadeSummary(body, skeleton, skeletonHeight);
 
     if (!state.host.isConnected) {
       state.container.append(state.host);
@@ -416,14 +504,15 @@
   }
 
   /** @param {Object} state @param {Object} options @returns {void} */
-  function update(state, { kind: nextKind = 'summary', text }) {
+  function update(state, { kind: nextKind = 'summary', ...content }) {
     if (state.destroyed || state.closing) {
       return;
     }
 
     clearClock(state);
+    clearTimeout(state.copyFeedbackTimer);
     state.kind = nextKind;
-    renderCard(state, text);
+    renderCard(state, content);
   }
 
   globalThis.SelectSummaryCard = Object.freeze({ create });

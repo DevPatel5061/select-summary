@@ -18,6 +18,11 @@
 
 ### Fixed
 - Removed top white strip from the summary card when in dark mode.
+- Matched the popup background at both scroll edges in light and dark mode.
+
+### Removed
+
+- Removed the daily activity grid from the popup.
 
 # Released
 

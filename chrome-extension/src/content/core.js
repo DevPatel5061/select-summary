@@ -27,7 +27,7 @@ export function dayKey(date = new Date()) {
 }
 
 // Noon avoids DST transitions when stepping through local calendar dates.
-export function shiftDay(date, amount) {
+function shiftDay(date, amount) {
   const shifted = new Date(
     date.getFullYear(),
     date.getMonth(),

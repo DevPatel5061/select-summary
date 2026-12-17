@@ -12,9 +12,6 @@
 - Summary card close timer is smoother
 - Close timer length is dependent on the summarization length
 
-### Fixed
--  
-
 # Released
 ## [v3.1.0] - 2026-11-18
 

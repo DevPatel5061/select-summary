@@ -2,6 +2,7 @@
 
 # Unreleased
 ## [v3.2.0]
+
 ### Added
 - Summary card slide in and out
 - Close timer is paused when users cursor is on the card

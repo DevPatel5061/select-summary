@@ -1,9 +1,9 @@
-import { initializeTheme } from './shared/theme-page.js';
+import { initializeTheme } from '../shared/theme/theme-page.js';
 
 // The only HTML parsed here is the extension's own bundled file.
 try {
   const [response] = await Promise.all([
-    fetch(chrome.runtime.getURL('interface.html')),
+    fetch(chrome.runtime.getURL('src/pages/interface/interface.html')),
     initializeTheme()
   ]);
 
@@ -17,7 +17,7 @@ try {
 
   document.body.replaceChildren(template.content.cloneNode(true));
 
-  await import('./popup.js');
+  await import('../pages/popup/popup.js');
 } catch {
   document.body.textContent =
     'Could not open Select Summary. Reload the extension and try again.';

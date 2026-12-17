@@ -1,5 +1,5 @@
-import { timeline, TIMING } from './shared/timeline.js';
-import { wordCount } from './core.js';
+import { timeline, TIMING } from '../../shared/ui/timeline.js';
+import { wordCount } from '../../content/core.js';
 
 // These bundled illustrations never operate real forms, accounts, or clipboard data.
 const EXAMPLE_SUMMARY =

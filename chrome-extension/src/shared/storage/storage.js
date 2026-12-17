@@ -1,4 +1,4 @@
-import { migrateState } from './core.js';
+import { migrateState } from '../../content/core.js';
 
 // Only the worker writes appState. A single queue protects read/modify/write operations.
 export function createStore(storage) {

@@ -10,11 +10,11 @@ import {
   normalizeSelection,
   validateSelection,
   wordCount,
-} from './core.js';
-import { createStore } from './storage.js';
-import { summarize, validateApiKey } from './gemini.js';
-import { DEMO_ARTICLES } from './demo-articles.js';
-import { readTheme, THEME_KEY } from './shared/theme.js';
+} from '../content/core.js';
+import { createStore } from '../shared/storage/storage.js';
+import { summarize, validateApiKey } from '../features/ai/gemini.js';
+import { DEMO_ARTICLES } from '../features/onboarding/demo-articles.js';
+import { readTheme, THEME_KEY } from '../shared/theme/theme.js';
 
 const store = createStore(chrome.storage.local);
 const activeTabs = new Set();
@@ -44,7 +44,7 @@ async function notice(level, title, message) {
 }
 
 async function openWelcome() {
-  const url = chrome.runtime.getURL('welcome.html');
+  const url = chrome.runtime.getURL('src/pages/welcome/welcome.html');
   const tabs = await chrome.tabs.query({});
   const existing = tabs.find((tab) => tab.url?.split(/[?#]/)[0] === url);
   if (existing) {
@@ -80,8 +80,8 @@ async function showCard(tabId, payload) {
     await chrome.scripting.executeScript({
       target: { tabId },
       files: [
-        'vendor/markdown-it.min.js', 'vendor/katex.min.js', 'summary-format.js',
-        'summary-card.js', 'content.js',
+        'vendor/markdown-it.min.js', 'vendor/katex.min.js', 'src/features/summary/summary-format.js',
+        'src/features/summary/summary-card.js', 'src/content/index.js',
       ],
     });
     await chrome.tabs.sendMessage(tabId, message);
@@ -235,7 +235,7 @@ function updateWelcomeSession(key, transform) {
 async function welcomeRun(message, sender, requireComplete = false) {
   if (
     !sender.tab ||
-    sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('welcome.html')
+    sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('src/pages/welcome/welcome.html')
   )
     throw new AppError('MESSAGE', 'Open the welcome guide to continue.');
   const key = `welcomeRun:${sender.tab.id}`;
@@ -313,7 +313,7 @@ async function appRequest(message, sender) {
       if (
         !sender.tab ||
         sender.url?.split(/[?#]/)[0] !==
-          chrome.runtime.getURL('welcome.html') ||
+          chrome.runtime.getURL('src/pages/welcome/welcome.html') ||
         typeof message.welcomeRunId !== 'string' ||
         !/^[a-zA-Z0-9-]{16,64}$/.test(message.welcomeRunId)
       )

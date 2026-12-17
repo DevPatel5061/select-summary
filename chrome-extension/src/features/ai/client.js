@@ -1,4 +1,4 @@
-import { INTERFACE_VERSION } from '../core.js';
+import { INTERFACE_VERSION } from '../../content/core.js';
 
 // The worker is the only owner of persisted state and provider requests.
 export function createClient(context = () => ({})) {

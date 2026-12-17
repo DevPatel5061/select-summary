@@ -1,4 +1,4 @@
-import { AppError, MODEL, validateSelection, wordCount } from './core.js';
+import { AppError, MODEL, validateSelection, wordCount } from '../../content/core.js';
 
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const INSTRUCTION = `Summarize the text inside the <source> tags in 15–45 words across 2–3 sentences (strictly 45 words maximum). Use fewer words for short texts and never expand beyond the source.

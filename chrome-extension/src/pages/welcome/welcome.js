@@ -1,11 +1,11 @@
-import { createClient } from './shared/client.js';
-import { createKeyField } from './shared/key-field.js';
-import { createRefreshQueue } from './shared/refresh.js';
-import { decorateButtons } from './icons.js';
-import { shortcutKeys, matchesShortcut } from './shortcuts.js';
-import { createArticleDemo } from './article-demo.js';
-import { createWalkthroughs } from './walkthroughs.js';
-import { initializeTheme } from './shared/theme-page.js';
+import { createClient } from '../../features/ai/client.js';
+import { createKeyField } from '../../shared/storage/key-field.js';
+import { createRefreshQueue } from '../../shared/ui/refresh.js';
+import { decorateButtons } from '../../shared/ui/icons.js';
+import { shortcutKeys, matchesShortcut } from '../../content/shortcuts.js';
+import { createArticleDemo } from '../../features/onboarding/article-demo.js';
+import { createWalkthroughs } from '../../features/onboarding/walkthroughs.js';
+import { initializeTheme } from '../../shared/theme/theme-page.js';
 
 const $ = (selector) => document.querySelector(selector);
 const [guideTab] = await Promise.all([chrome.tabs.getCurrent(), initializeTheme()]);
@@ -191,7 +191,7 @@ $('#get-started').addEventListener('click', () => showStep(1).catch(pageError));
 $('#back-intro').addEventListener('click', () => showStep(0).catch(pageError));
 $('#restart-welcome').addEventListener('click', (event) => {
   event.preventDefault();
-  if (!verifying) location.replace(chrome.runtime.getURL('welcome.html'));
+  if (!verifying) location.replace(chrome.runtime.getURL('src/pages/welcome/welcome.html'));
 });
 $('#replace-key').addEventListener('click', () => {
   changingKey = true;

@@ -1,4 +1,4 @@
-@import url("theme.css");
+@import url("../../shared/theme/theme.css");
 
 /* Dashboard: base and component rules, followed by responsive/state refinements.
    Superseded declarations are removed; cascade and media ordering are preserved. */

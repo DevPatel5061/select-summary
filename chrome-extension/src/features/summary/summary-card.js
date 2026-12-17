@@ -80,7 +80,7 @@
     const stylesheet = document.createElement('link');
 
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = chrome.runtime.getURL('summary.css');
+    stylesheet.href = chrome.runtime.getURL('src/features/summary/summary.css');
     const stylesReady = new Promise((resolve) => {
       stylesheet.addEventListener('load', resolve, { once: true });
       stylesheet.addEventListener('error', resolve, { once: true });
@@ -256,7 +256,7 @@
     const brandLabel = document.createElement('span');
 
     brand.className = 'brand';
-    logo.src = chrome.runtime.getURL('icon/onboarding.svg');
+    logo.src = chrome.runtime.getURL('assets/icons/onboarding.svg');
     logo.alt = '';
     logo.width = logo.height = 22;
     brandLabel.textContent = 'Select Summary';

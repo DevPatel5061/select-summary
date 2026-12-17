@@ -1,9 +1,9 @@
-import { createClient } from './shared/client.js';
-import { createKeyField } from './shared/key-field.js';
-import { createRefreshQueue } from './shared/refresh.js';
-import { activityStats, dashboardHeadline, dayKey, shiftDay } from './core.js';
-import { decorateButtons, icon } from './icons.js';
-import { bindThemeToggle } from './shared/theme-page.js';
+import { createClient } from '../../features/ai/client.js';
+import { createKeyField } from '../../shared/storage/key-field.js';
+import { createRefreshQueue } from '../../shared/ui/refresh.js';
+import { activityStats, dashboardHeadline, dayKey, shiftDay } from '../../content/core.js';
+import { decorateButtons, icon } from '../../shared/ui/icons.js';
+import { bindThemeToggle } from '../../shared/theme/theme-page.js';
 
 const $ = (selector) => document.querySelector(selector);
 let state;
@@ -333,7 +333,7 @@ async function loadState() {
     if (isToolbarPopup) {
       await request('OPEN_WELCOME');
       window.close();
-    } else window.location.replace(chrome.runtime.getURL('welcome.html'));
+    } else window.location.replace(chrome.runtime.getURL('src/pages/welcome/welcome.html'));
     return;
   }
   $('#navigation').hidden = false;

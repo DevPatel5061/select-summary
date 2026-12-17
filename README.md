@@ -42,50 +42,65 @@ cd select-summary
 ## Project Structure
 ```
 ├── chrome-extension/
-│   ├── icon/
+│   ├── assets/icons/
 │   │   ├── icon.png
 │   │   └── onboarding.svg
-│   ├── shared/
-│   │   ├── client.js
-│   │   ├── key-field.js
-│   │   ├── refresh.js
-│   │   ├── theme-page.js
-│   │   ├── theme.js
-│   │   └── timeline.js
-│   ├── article-demo.js
-│   ├── background.js
-│   ├── bootstrap.js
-│   ├── content.js
-│   ├── core.js
-│   ├── demo-articles.js
-│   ├── gemini.js
-│   ├── icons.js
-│   ├── interface.html
 │   ├── manifest.json
-│   ├── popup.css
-│   ├── popup.html
-│   ├── popup.js
-│   ├── shortcuts.js
-│   ├── storage.js
-│   ├── summary-card.js
-│   ├── summary.css
-│   ├── theme.css
-│   ├── walkthroughs.js
-│   ├── welcome.css
-│   ├── welcome.html
-│   └── welcome.js
+│   ├── src/
+│   │   ├── background/
+│   │   │   └── index.js
+│   │   ├── content/
+│   │   │   ├── bootstrap.js
+│   │   │   ├── core.js
+│   │   │   ├── index.js
+│   │   │   └── shortcuts.js
+│   │   ├── features/
+│   │   │   ├── ai/
+│   │   │   │   ├── client.js
+│   │   │   │   └── gemini.js
+│   │   │   ├── onboarding/
+│   │   │   │   ├── article-demo.js
+│   │   │   │   ├── demo-articles.js
+│   │   │   │   └── walkthroughs.js
+│   │   │   └── summary/
+│   │   │       ├── summary-card.js
+│   │   │       ├── summary-format.js
+│   │   │       └── summary.css
+│   │   ├── pages/
+│   │   │   ├── interface/
+│   │   │   │   └── interface.html
+│   │   │   ├── popup/
+│   │   │   │   ├── popup.css
+│   │   │   │   ├── popup.html
+│   │   │   │   └── popup.js
+│   │   │   └── welcome/
+│   │   │       ├── welcome.css
+│   │   │       ├── welcome.html
+│   │   │       └── welcome.js
+│   │   └── shared/
+│   │       ├── storage/
+│   │       │   ├── key-field.js
+│   │       │   └── storage.js
+│   │       ├── theme/
+│   │       │   ├── theme-page.js
+│   │       │   ├── theme.css
+│   │       │   └── theme.js
+│   │       └── ui/
+│   │           ├── icons.js
+│   │           ├── refresh.js
+│   │           └── timeline.js
+│   └── vendor/
 ├── .gitignore
 ├── CHANGELOG.md
 ├── LICENSE
 └── README.md
 ```
 - `manifest.json` defines permissions, keyboard commands and entry points.
-- `background.js`, `gemini.js`, `core.js` and `storage.js` handle requests, validation and saved data inside `chrome-extension/`.
-- `popup.*`, `interface.html` and `bootstrap.js` provide the dashboard; `welcome.*`, `walkthroughs.js` and the demo files provide onboarding.
-- `content.js`, `summary-card.js` and `summary.css` display summaries on webpages and in onboarding.
-- `chrome-extension/shared/` contains reusable behavior; `chrome-extension/icon/` contains the required logos.
+- `src/background/index.js`, `src/features/ai/gemini.js`, `src/content/core.js` and `src/shared/storage/storage.js` handle requests, validation and saved data inside `chrome-extension/`.
+- `src/pages/popup/`, `src/pages/interface/interface.html` and `src/content/bootstrap.js` provide the dashboard; `src/pages/welcome/` and `src/features/onboarding/` provide onboarding.
+- `src/content/index.js` and `src/features/summary/` display summaries on webpages and in onboarding.
+- `chrome-extension/src/shared/` contains reusable behavior; `chrome-extension/assets/icons/` contains the required logos.
 
-To be noted: The codebase is actively being refactored for optimal structure and efficiency. 
 
 ## How It Works
 
@@ -99,7 +114,7 @@ flowchart LR
     Storage --> UI
 ```
 
-The extension uses service worker to receives selection requests, checks the input and sends the selected text directly to Gemini through `gemini.js`. It saves successful results before passing them to the summary card. The popup reads saved history and activity through the worker. Protected browser pages can block selection access or summary cards. If a result is saved but cannot appear on the page, it remains available in History.
+The extension uses service worker to receives selection requests, checks the input and sends the selected text directly to Gemini through `src/features/ai/gemini.js`. It saves successful results before passing them to the summary card. The popup reads saved history and activity through the worker. Protected browser pages can block selection access or summary cards. If a result is saved but cannot appear on the page, it remains available in History.
 
 Connecting a key sends one small validation request and the API key and history stay in local extension storage.
 

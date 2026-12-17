@@ -1,4 +1,4 @@
-import { icon } from '../icons.js';
+import { icon } from '../ui/icons.js';
 import { normalizeTheme, readTheme, THEME_KEY } from './theme.js';
 
 const root = document.documentElement;

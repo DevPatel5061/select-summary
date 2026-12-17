@@ -211,7 +211,7 @@ export function dashboardHeadline(stats) {
 export function isAppUrl(url, runtime) {
   if (typeof url !== 'string') return false;
   const documentUrl = url.split(/[?#]/)[0];
-  return ['popup.html', 'welcome.html'].some(
+  return ['src/pages/popup/popup.html', 'src/pages/welcome/welcome.html'].some(
     (page) => documentUrl === runtime.getURL(page)
   );
 }

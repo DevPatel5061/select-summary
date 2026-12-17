@@ -1,9 +1,9 @@
-import { normalizeSelection } from './core.js';
+import { normalizeSelection } from '../../content/core.js';
 import { DEMO_ARTICLES } from './demo-articles.js';
-import './vendor/markdown-it.min.js';
-import './vendor/katex.min.js';
-import './summary-format.js';
-import './summary-card.js';
+import '../../../vendor/markdown-it.min.js';
+import '../../../vendor/katex.min.js';
+import '../summary/summary-format.js';
+import '../summary/summary-card.js';
 
 // A local reading surface. Chrome owns the context menu: no contextmenu handler,
 // custom menu buttons, intercepted right-click, or automatic provider requests.
